@@ -36,7 +36,7 @@ mkdir -vp \
   $PKG/usr/bin \
   $PKG/usr/sbin \
   $PKG/usr/doc/$APP-$VERSION/samples \
-  $PKG/usr/lib${LIBDIRSUFFIX}/{nvidia,vdpau} \
+  $PKG/usr/lib${LIBDIRSUFFIX}/vdpau \
   $PKG/usr/lib${LIBDIRSUFFIX}/xorg/modules/{drivers,extensions} \
   $PKG/usr/man/man1 \
   $PKG/etc/modprobe.d \
@@ -57,7 +57,6 @@ mkdir -vp \
 
 # Versioned libraries:
 cp -av \
-  libEGL.so.$VERSION \
   libEGL_nvidia.so.$VERSION \
   libGLESv1_CM_nvidia.so.$VERSION \
   libGLESv2_nvidia.so.$VERSION \
@@ -97,6 +96,7 @@ cp -av \
   ln -s libGLESv2_nvidia.so.$VERSION libGLESv2_nvidia.so.2
   ln -s libGLX_nvidia.so.$VERSION libGLX_nvidia.so.0
   ln -s libGLX_nvidia.so.$VERSION libGLX_indirect.so.0
+  ln -s libGLX_nvidia.so.$VERSION libGLX_system.so.0
   ln -s libcuda.so.$VERSION libcuda.so.1
   ln -s libcuda.so.1 libcuda.so
   ln -s libcudadebugger.so.$VERSION libcudadebugger.so.1
@@ -130,40 +130,16 @@ cp -av \
 cp -av \
   libnvidia-api.so.1 \
   libnvidia-egl-gbm.so.1.1.3 \
-  libnvidia-egl-wayland.so.1.1.20 \
   libnvidia-egl-xcb.so.1.0.5 \
   libnvidia-egl-xlib.so.1.0.5 \
   libnvidia-nvvm70.so.4 \
   $PKG/usr/lib$LIBDIRSUFFIX
 
-# Conflicting libraries:
-# (lib*GL*.so: libglvnd, libOpenCL.so: ocl-icd)
-# (override in /etc/ld.so.conf.d/nvidia.conf)
-cp -av \
-  libEGL.so.1.1.0 \
-  libGL.so.1.7.0 \
-  libGLX.so.0 \
-  libOpenGL.so.0 \
-  libGLESv1_CM.so.1.2.0 \
-  libGLESv2.so.2.1.0 \
-  libGLdispatch.so.0 \
-  libOpenCL.so.1.0.0 \
-  $PKG/usr/lib$LIBDIRSUFFIX/nvidia
-( cd $PKG/usr/lib$LIBDIRSUFFIX/nvidia
-  ln -s libEGL.so.1.1.0 libEGL.so.1
-  ln -s libEGL.so.1 libEGL.so
-  ln -s libGL.so.1.7.0 libGL.so.1
-  ln -s libGL.so.1 libGL.so
-  ln -s libGLX.so.0 libGLX.so
-  ln -s libOpenGL.so.0 libOpenGL.so
-  ln -s libGLESv1_CM.so.1.2.0 libGLESv1_CM.so.1
-  ln -s libGLESv1_CM.so.1 libGLESv1_CM.so
-  ln -s libGLESv2.so.2.1.0 libGLESv2.so.2
-  ln -s libGLESv2.so.2 libGLESv2.so
-  ln -s libOpenCL.so.1.0.0 libOpenCL.so.1.0
-  ln -s libOpenCL.so.1.0 libOpenCL.so.1
-  ln -s libOpenCL.so.1 libOpenCL.so
-)
+# Following libraries are NOT included:
+# * libnvidia-pkcs11.so - depends on obsolete OpenSSL (libcrypto.so.1.1)
+# * lib{GLdispatch,OpenGL,EGL,GLX,GL,GLESv1_CM,GLESv2}.so - provided by 'x/libglvnd'
+# * libOpenCL.so - provided by 'l/ocl-icd'
+# * libnvidia-egl-wayland.so - provided by 'x/egl-wayland'
 
 # Xorg drivers:
 cp -av nvidia_drv.so $PKG/usr/lib${LIBDIRSUFFIX}/xorg/modules/drivers
@@ -217,9 +193,6 @@ cp -av \
 
 # Configuration files:
 cp -av 10_nvidia.json $PKG/usr/share/glvnd/egl_vendor.d
-LIB_EGL_WAYLAND_SO_VERSION="$(echo libnvidia-egl-wayland.so.* | sed -e 's/.*\.so\.//' -e 's/\./\\./g')"
-sed -e 's/"\(library_path\)" : "\(libnvidia-egl-wayland.so\).1"/"\1" : "\2\.'${LIB_EGL_WAYLAND_SO_VERSION}'"/' \
-  10_nvidia_wayland.json > $PKG/usr/share/egl/egl_external_platform.d/11_nvidia_wayland.json
 cp -av \
   15_nvidia_gbm.json \
   20_nvidia_xcb.json \
@@ -244,7 +217,6 @@ cp -av sandboxutils-filelist.json $PKG/usr/share/nvidia/files.d
 
 # Additional custom config:
 cp -v $CWD/xorg_nvidia.conf $PKG/etc/X11/xorg.conf.d/10-nvidia.conf.new
-cp -v $CWD/ld_so_nvidia.conf $PKG/etc/ld.so.conf.d/nvidia.conf.new
 cp -v $CWD/modprobe_nvidia.conf $PKG/etc/modprobe.d/nvidia.conf.new
 echo "#/usr/lib$LIBDIRSUFFIX/nvidia" >> $PKG/etc/ld.so.conf.d/nvidia.conf.new
 cp -v $CWD/elogind_system_sleep_nvidia $PKG/lib${LIBDIRSUFFIX}/elogind/system-sleep/nvidia && \

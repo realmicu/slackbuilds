@@ -12,7 +12,6 @@ config() {
 }
 
 config etc/X11/xorg.conf.d/10-nvidia.conf.new
-config etc/ld.so.conf.d/nvidia.conf.new
 config etc/modprobe.d/nvidia.conf.new
 
 [ -x sbin/ldconfig ] && sbin/ldconfig -X -C etc/ld.so.cache -f etc/ld.so.conf
