@@ -1,0 +1,19 @@
+# HOW TO EDIT THIS FILE:
+# The "handy ruler" below makes it easier to edit a package description.
+# Line up the first '|' above the ':' following the base package name, and
+# the '|' on the right side marks the last column you can put a character in.
+# You must make exactly 11 lines for the formatting to be correct.  It's also
+# customary to leave one space after the ':' except on otherwise blank lines.
+
+                            |-----handy-ruler------------------------------------------------------|
+nvidia-driver-580xx-compat32: nvidia-driver-580xx-compat32 (nvidia binary driver 580.xx for X.org)
+nvidia-driver-580xx-compat32:
+nvidia-driver-580xx-compat32: This is the 32-bit compatibility layer of proprietary binary video
+nvidia-driver-580xx-compat32: driver from Nvidia (580.xx series) for the X.org X server.
+nvidia-driver-580xx-compat32: It contains libraries for multilib installations - for example
+nvidia-driver-580xx-compat32: it supports Steam gaming.
+nvidia-driver-580xx-compat32:
+nvidia-driver-580xx-compat32:
+nvidia-driver-580xx-compat32:
+nvidia-driver-580xx-compat32:
+nvidia-driver-580xx-compat32:

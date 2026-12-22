@@ -9,6 +9,7 @@ BUILD=${BUILD:-1}
 TAG=${TAG:-micu}
 TMP=${TMP:-/tmp}
 OUTDIR=${OUTDIR:-$TMP}
+TAG32=compat32
 
 if [ "$ARCH" = "x86_64" ]; then
   LIBDIRSUFFIX="64"
@@ -55,6 +56,12 @@ mkdir -vp \
   $PKG/lib/firmware/nvidia/$VERSION \
   $PKG/lib${LIBDIRSUFFIX}/elogind/system-sleep
 
+# Following libraries are NOT included:
+# * libnvidia-pkcs11.so - depends on obsolete OpenSSL (libcrypto.so.1.1)
+# * lib{GLdispatch,OpenGL,EGL,GLX,GL,GLESv1_CM,GLESv2}.so - provided by 'x/libglvnd'
+# * libOpenCL.so - provided by 'l/ocl-icd'
+# * libnvidia-egl-wayland.so - provided by 'x/egl-wayland'
+
 # Versioned libraries:
 cp -av \
   libEGL_nvidia.so.$VERSION \
@@ -95,8 +102,8 @@ cp -av \
   ln -s libGLESv1_CM_nvidia.so.$VERSION libGLESv1_CM_nvidia.so.1
   ln -s libGLESv2_nvidia.so.$VERSION libGLESv2_nvidia.so.2
   ln -s libGLX_nvidia.so.$VERSION libGLX_nvidia.so.0
-  ln -s libGLX_nvidia.so.$VERSION libGLX_indirect.so.0
-  ln -s libGLX_nvidia.so.$VERSION libGLX_system.so.0
+  ln -s libGLX_nvidia.so.0 libGLX_indirect.so.0
+  ln -s libGLX_nvidia.so.0 libGLX_system.so.0
   ln -s libcuda.so.$VERSION libcuda.so.1
   ln -s libcuda.so.1 libcuda.so
   ln -s libcudadebugger.so.$VERSION libcudadebugger.so.1
@@ -135,11 +142,77 @@ cp -av \
   libnvidia-nvvm70.so.4 \
   $PKG/usr/lib$LIBDIRSUFFIX
 
-# Following libraries are NOT included:
-# * libnvidia-pkcs11.so - depends on obsolete OpenSSL (libcrypto.so.1.1)
-# * lib{GLdispatch,OpenGL,EGL,GLX,GL,GLESv1_CM,GLESv2}.so - provided by 'x/libglvnd'
-# * libOpenCL.so - provided by 'l/ocl-icd'
-# * libnvidia-egl-wayland.so - provided by 'x/egl-wayland'
+# 32-bit library package (compat32):
+if [ -n "$LIBDIRSUFFIX" ] ; then
+
+  PKG32=$TMP/package-$APP-${TAG32}
+  rm -rf ${PKG32}
+  mkdir -p ${PKG32}/usr/lib/vdpau
+
+  # Versioned 32-bit libraries:
+  ( cd 32
+    cp -av \
+      libEGL_nvidia.so.$VERSION \
+      libGLESv1_CM_nvidia.so.$VERSION \
+      libGLESv2_nvidia.so.$VERSION \
+      libGLX_nvidia.so.$VERSION \
+      libcuda.so.$VERSION \
+      libnvcuvid.so.$VERSION \
+      libnvidia-allocator.so.$VERSION \
+      libnvidia-eglcore.so.$VERSION \
+      libnvidia-encode.so.$VERSION \
+      libnvidia-fbc.so.$VERSION \
+      libnvidia-glcore.so.$VERSION \
+      libnvidia-glsi.so.$VERSION \
+      libnvidia-glvkspirv.so.$VERSION \
+      libnvidia-gpucomp.so.$VERSION \
+      libnvidia-ml.so.$VERSION \
+      libnvidia-nvvm.so.$VERSION \
+      libnvidia-opencl.so.$VERSION \
+      libnvidia-opticalflow.so.$VERSION \
+      libnvidia-ptxjitcompiler.so.$VERSION \
+      libnvidia-tls.so.$VERSION \
+      ${PKG32}/usr/lib
+  )
+  ( cd ${PKG32}/usr/lib
+    ln -s libEGL_nvidia.so.$VERSION libEGL_nvidia.so.0
+    ln -s libGLESv1_CM_nvidia.so.$VERSION libGLESv1_CM_nvidia.so.1
+    ln -s libGLESv2_nvidia.so.$VERSION libGLESv2_nvidia.so.2
+    ln -s libGLX_nvidia.so.$VERSION libGLX_nvidia.so.0
+    ln -s libGLX_nvidia.so.0 libGLX_indirect.so.0
+    ln -s libGLX_nvidia.so.0 libGLX_system.so.0
+    ln -s libcuda.so.$VERSION libcuda.so.1
+    ln -s libcuda.so.1 libcuda.so
+    ln -s libnvcuvid.so.$VERSION libnvcuvid.so.1
+    ln -s libnvcuvid.so.1 libnvcuvid.so
+    ln -s libnvidia-allocator.so.$VERSION libnvidia-allocator.so.1
+    ln -s libnvidia-allocator.so.1 libnvidia-allocator.so
+    ln -s libnvidia-allocator.so.1 nvidia-drm_gbm.so
+    ln -s libnvidia-encode.so.$VERSION libnvidia-encode.so.1
+    ln -s libnvidia-encode.so.1 libnvidia-encode.so
+    ln -s libnvidia-fbc.so.$VERSION libnvidia-fbc.so.1
+    ln -s libnvidia-fbc.so.1 libnvidia-fbc.so
+    ln -s libnvidia-ml.so.$VERSION libnvidia-ml.so.1
+    ln -s libnvidia-ml.so.1 libnvidia-ml.so
+    ln -s libnvidia-nvvm.so.$VERSION libnvidia-nvvm.so.4
+    ln -s libnvidia-nvvm.so.4 libnvidia-nvvm.so
+    ln -s libnvidia-opencl.so.$VERSION libnvidia-opencl.so.1
+    ln -s libnvidia-opticalflow.so.$VERSION libnvidia-opticalflow.so.1
+    ln -s libnvidia-opticalflow.so.1 libnvidia-opticalflow.so
+    ln -s libnvidia-ptxjitcompiler.so.$VERSION libnvidia-ptxjitcompiler.so.1
+    ln -s libnvidia-ptxjitcompiler.so.1 libnvidia-ptxjitcompiler.so
+  )
+
+  # Version-independent 32-bit libraries:
+  ( cd 32
+    cp -av \
+      libnvidia-egl-gbm.so.1.1.3 \
+      libnvidia-egl-xcb.so.1.0.5 \
+      libnvidia-egl-xlib.so.1.0.5 \
+      ${PKG32}/usr/lib
+  )
+
+fi # compat32
 
 # Xorg drivers:
 cp -av nvidia_drv.so $PKG/usr/lib${LIBDIRSUFFIX}/xorg/modules/drivers
@@ -157,6 +230,16 @@ cp -av libvdpau_nvidia.so.$VERSION $PKG/usr/lib${LIBDIRSUFFIX}/vdpau
 ( cd $PKG/usr/lib$LIBDIRSUFFIX
   ln -s vdpau/libvdpau_nvidia.so libvdpau_nvidia.so
 )
+if [ -n "$LIBDIRSUFFIX" ] ; then
+  cp -av 32/libvdpau_nvidia.so.$VERSION ${PKG32}/usr/lib/vdpau
+  ( cd ${PKG32}/usr/lib/vdpau
+    ln -s libvdpau_nvidia.so.$VERSION libvdpau_nvidia.so.1
+    ln -s libvdpau_nvidia.so.1 libvdpau_nvidia.so
+  )
+  ( cd ${PKG32}/usr/lib
+    ln -s vdpau/libvdpau_nvidia.so libvdpau_nvidia.so
+  )
+fi # compat32
 
 # Utilities:
 cp -av \
@@ -218,7 +301,6 @@ cp -av sandboxutils-filelist.json $PKG/usr/share/nvidia/files.d
 # Additional custom config:
 cp -v $CWD/xorg_nvidia.conf $PKG/etc/X11/xorg.conf.d/10-nvidia.conf.new
 cp -v $CWD/modprobe_nvidia.conf $PKG/etc/modprobe.d/nvidia.conf.new
-echo "#/usr/lib$LIBDIRSUFFIX/nvidia" >> $PKG/etc/ld.so.conf.d/nvidia.conf.new
 cp -v $CWD/elogind_system_sleep_nvidia $PKG/lib${LIBDIRSUFFIX}/elogind/system-sleep/nvidia && \
   chmod 755 $PKG/lib${LIBDIRSUFFIX}/elogind/system-sleep/nvidia
 
@@ -232,12 +314,16 @@ cp -av nvidia-persistenced-init.tar.bz2 $PKG/usr/doc/$APP-$VERSION/samples
 chown -R root:bin $PKG/usr/bin
 
 mkdir -p $PKG/install
-echo "VERSION=\"$VERSION\"" > $PKG/install/doinst.sh
-echo "LIBDIRSUFFIX=\"$LIBDIRSUFFIX\"" >> $PKG/install/doinst.sh
 echo "LIBDIRSUFFIX=\"$LIBDIRSUFFIX\"" > $PKG/install/douninst.sh
-[ -f $CWD/doinst.sh ] && cat $CWD/doinst.sh >> $PKG/install/doinst.sh
+[ -f $CWD/doinst.sh ] && cat $CWD/doinst.sh > $PKG/install/doinst.sh
 [ -f $CWD/douninst.sh ] && cat $CWD/douninst.sh >> $PKG/install/douninst.sh
 cat $CWD/slack-desc > $PKG/install/slack-desc
+if [ -n "$LIBDIRSUFFIX" ] ; then
+  mkdir -p ${PKG32}/install
+  [ -f $CWD/doinst.sh-${TAG32} ] && cat $CWD/doinst.sh-${TAG32} > ${PKG32}/install/doinst.sh
+  [ -f $CWD/douninst.sh-${TAG32} ] && cat $CWD/douninst.sh-${TAG32} > ${PKG32}/install/douninst.sh
+  cat $CWD/slack-desc-${TAG32} > ${PKG32}/install/slack-desc
+fi # compat32
 
 # Allow to run as non-root until now:
 if [ $(id -u) -ne 0 ]; then
@@ -249,9 +335,13 @@ fi
 cd $PKG
 makepkg -l y -c n $OUTDIR/$APP-$VERSION-$ARCH-${BUILD}${TAG}.txz
 
+[ -n "$LIBDIRSUFFIX" ] && cd ${PKG32} && \
+  makepkg -l y -c n $OUTDIR/$APP-${TAG32}-$VERSION-$ARCH-${BUILD}${TAG}.txz
+
 # Clean up the extra stuff:
 if [ "$1" = "--cleanup" ]; then
   rm -rf $TMP/$BINDIST-$ARCH-$VERSION
   rm -rf $PKG
+  [ -n "$LIBDIRSUFFIX" ] && rm -rf ${PKG32}
 fi
 
